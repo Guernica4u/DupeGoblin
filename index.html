@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fragrance Unlocked</title>
-<meta name="description" content="Smell expensive. Pay honest. Notes, accords, prices and dupes.">
+<title>Dupe Goblin</title>
+<meta name="description" content="Steal the smell, keep the gold. Dupes, prices and notes for 3,000+ fragrances.">
 <script>try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,11 +14,11 @@
 <body>
 <nav>
   <div class="bar">
-    <a class="logo" href="#explore">Fragrance <b>Unlocked</b></a>
+    <a class="logo" href="#explore"><svg class="gob" viewBox="0 0 48 36" aria-hidden="true"><path d="M3 8l12 8-3 8zM45 8l-12 8 3 8z" fill="var(--goblin)"/><circle cx="24" cy="20" r="13" fill="var(--goblin)"/><circle cx="19" cy="18" r="2.6" fill="var(--gold)"/><circle cx="29" cy="18" r="2.6" fill="var(--gold)"/><path d="M17 25q7 5 14 0" fill="none" stroke="var(--bg)" stroke-width="2" stroke-linecap="round"/><path d="M27 26.6l1.4 3.2 1.6-3.8z" fill="var(--bg)"/></svg><span>Dupe <b>Goblin</b></span></a>
     <div class="tabs">
       <a href="#explore">Explore</a>
       <a href="#dupes">Dupes</a>
-      <a href="#match">Match me</a>
+      <a href="#match">Ask the goblin</a>
     </div>
     <div class="settings">
       <div class="seg" role="group" aria-label="Show fragrances for">
@@ -34,13 +34,14 @@
 <div class="wrap">
   <section id="explore" class="view" hidden>
     <div class="hero">
-      <h1><span style="--i:0">Smell</span> <span style="--i:1">expensive.</span><br><span style="--i:2"><em>Pay</em></span> <span style="--i:3"><em>honest.</em></span></h1>
-      <p>Notes. Prices. Dupes. One place.</p>
+      <div class="mascot"><svg class="gob big" viewBox="0 0 48 36" aria-hidden="true"><path d="M3 8l12 8-3 8zM45 8l-12 8 3 8z" fill="var(--goblin)"/><circle cx="24" cy="20" r="13" fill="var(--goblin)"/><circle cx="19" cy="18" r="2.6" fill="var(--gold)"/><circle cx="29" cy="18" r="2.6" fill="var(--gold)"/><path d="M17 25q7 5 14 0" fill="none" stroke="var(--bg)" stroke-width="2" stroke-linecap="round"/><path d="M27 26.6l1.4 3.2 1.6-3.8z" fill="var(--bg)"/></svg></div>
+      <h1><span style="--i:0">Steal</span> <span style="--i:1">the smell.</span><br><span style="--i:2"><em>Keep</em></span> <span style="--i:3"><em>the gold.</em></span></h1>
+      <p>Dupes, prices and notes, hoarded in one cave.</p>
     </div>
     <div class="shelf" id="shelf"></div>
     <div class="find">
       <label for="q" hidden>Search by name, brand or note</label>
-      <input id="q" type="search" placeholder="Search name, brand or note" autocomplete="off">
+      <input id="q" type="search" placeholder="Hunt a name, brand or note" autocomplete="off">
       <div class="count" id="count" aria-live="polite"></div>
     </div>
     <div class="marquee" aria-label="Notes"><div id="marquee"></div></div>
@@ -70,8 +71,8 @@
 
   <section id="dupes" class="view narrow" hidden>
     <div class="head">
-      <h2>Dupes</h2>
-      <p>Type any fragrance. See what it dupes, or what dupes it.</p>
+      <h2>Dupe check</h2>
+      <p>Name any bottle. The goblin knows what it copies, and what copies it.</p>
       <label for="dq" hidden>Search any fragrance</label>
       <input id="dq" type="search" placeholder="9PM, Aventus, Cloud…" autocomplete="off">
       <div class="count" id="dcount" aria-live="polite"></div>
@@ -82,7 +83,7 @@
   </section>
 
   <section id="match" class="view" hidden>
-    <div class="head"><h2>Match me</h2><p>Three questions. Then your picks.</p></div>
+    <div class="head"><h2>Ask the goblin</h2><p>Three questions. Then he digs through the hoard for you.</p></div>
     <div id="quiz"></div>
   </section>
 
@@ -123,7 +124,7 @@ const SHAPES = [
 let gid = 0;
 function art(f, cls = '', style = '') {
   const open = `<div class="art ${cls}" style="${style}">`;
-  if (f.image) return `${open}<img src="${esc(f.image)}&width=${cls === 'big' ? 700 : 400}" alt="${esc(full(f))} bottle" loading="lazy"></div>`;
+  if (f.image) return `${open}<img src="${esc(f.image)}&width=${cls === 'big' ? 700 : 400}" alt="${esc(full(f))} bottle" loading="lazy" onerror="this.remove()"></div>`;
   const c = acc(f).slice(0, 3).map(a => a.color);
   if (!c.length) c.push('#d8d2c8');
   if (c.length < 2) c.push(c[0]);
@@ -190,7 +191,7 @@ const SORTS = {
 const feedPager = pager('explore', 'feed', 'sentinel', (f, i) => tile(f, i, `<div class="tprice" data-p="${slug(f)}"></div>`), (p, next) => {
   const q = $('q').value.trim();
   $('end').hidden = p.shown < p.list.length || !p.list.length;
-  $('endText').textContent = `That's all ${plural(p.list.length, 'fragrance', 'fragrances')}.`;
+  $('endText').textContent = `That's the whole hoard: ${plural(p.list.length, 'fragrance', 'fragrances')}.`;
   $('again').hidden = !!q || $('sort').value !== 'shuffle';
   if (!q) $('count').textContent = p.list.length ? `${p.shown} of ${p.list.length} shown` : '';
   tilePrices(next);
@@ -208,7 +209,7 @@ function resetFeed() {
   $('feedTitle').textContent = q ? `Results for ${$('q').value.trim()}` : 'Explore';
   $('shuffle').hidden = !!q || $('sort').value !== 'shuffle';
   feedPager.reset(list);
-  if (!list.length) $('feed').innerHTML = `<p class="none">Nothing yet. ${q ? `<a href="https://www.fragrantica.com/search/?query=${enc(q)}" ${ext}>Try Fragrantica ↗</a>` : 'Loosen the filters.'}</p>`;
+  if (!list.length) $('feed').innerHTML = `<p class="none">The goblin came up empty. ${q ? `<a href="https://www.fragrantica.com/search/?query=${enc(q)}" ${ext}>Try Fragrantica ↗</a>` : 'Loosen the filters.'}</p>`;
 }
 function fillFilters() {
   const names = new Set(), brands = new Set();
@@ -245,13 +246,13 @@ const CLONE_HOUSES = new Set(['Lattafa', 'Armaf', 'Khadlaj', 'Rasasi', 'Al Haram
 const BUDGET_HOUSES = new Set(['Ajmal', 'Swiss Arabian']);
 // Dupe houses we vouch for: well made, not knockoffs. Match me suggests these first.
 const QUALITY_HOUSES = new Set(['French Avenue', 'Rayhaan', 'Armaf', 'Afnan', 'Lattafa', 'Al Haramain']);
-const label = f => f.dupeOf ? (QUALITY_HOUSES.has(f.brand) ? 'Quality dupe' : 'Dupe') : CLONE_HOUSES.has(f.brand) ? 'Clone house' : 'Original';
+const label = f => f.dupeOf ? (QUALITY_HOUSES.has(f.brand) ? 'Goblin approved' : 'Dupe') : CLONE_HOUSES.has(f.brand) ? 'Clone house' : 'Original';
 const box = f => `<article class="box">
     <a class="top" href="${href(f)}">${art(f, 'thumb')}<div><div class="label">${label(f)}</div><h3>${esc(f.name)}</h3><div class="brand">${esc(f.brand)}</div></div></a>
     <div class="verdict">${verdict(f)}</div></article>`;
 const dupePager = pager('dupes', 'dout', 'dsentinel', box, p => {
   $('dend').hidden = p.shown < p.list.length || !p.list.length;
-  $('dend').textContent = `That's all ${plural(p.list.length, 'fragrance', 'fragrances')}.`;
+  $('dend').textContent = `That's the whole hoard: ${plural(p.list.length, 'fragrance', 'fragrances')}.`;
 });
 function renderDupes() {
   const q = $('dq').value.trim().toLowerCase();
@@ -259,7 +260,7 @@ function renderDupes() {
     : [...pool()].sort((a, b) => dupesOf(b).length - dupesOf(a).length || !!b.dupeOf - !!a.dupeOf); // originals with dupes, then dupes, then the rest
   $('dcount').textContent = q ? plural(hits.length, 'match', 'matches') : plural(hits.length, 'fragrance', 'fragrances');
   dupePager.reset(hits);
-  if (!hits.length) $('dout').innerHTML = `<p class="none" style="text-align:center;margin-top:32px">Not in our list yet. <a href="https://www.fragrantica.com/search/?query=${enc(q)}" ${ext}>Try Fragrantica ↗</a></p>`;
+  if (!hits.length) $('dout').innerHTML = `<p class="none" style="text-align:center;margin-top:32px">Not in the hoard yet. <a href="https://www.fragrantica.com/search/?query=${enc(q)}" ${ext}>Try Fragrantica ↗</a></p>`;
 }
 
 /* ---------- Match me: budget, dupe or original, a vibe. Then: what that smell is called, the classic, and the dupe ---------- */
@@ -326,7 +327,7 @@ function familyCard([, , , family, meaning, classic]) {
     <div class="name">${esc(f.name)}</div><div class="brand">${esc(f.brand)}</div><div class="tprice">${priceText(f)}</div>${note ? `<div class="why">${esc(note)}</div>` : ''}</div></a>`;
   return `<article class="fam"><div class="label">What you're describing</div><h3>That's ${esc(family)} fragrance.</h3><p>${esc(meaning)}</p>
     <div class="pair">${side(c, 'The classic', over ? 'Outside your budget' : '')}
-    ${d ? side(d, over ? 'Try this instead' : 'Spend less', `${QUALITY_HOUSES.has(d.brand) ? 'Quality dupe house, not a knockoff' : 'A close dupe'}${off ? `. ${off}% less` : ''}`) : ''}</div></article>`;
+    ${d ? side(d, over ? 'Try this instead' : 'Spend less', `${QUALITY_HOUSES.has(d.brand) ? 'Goblin approved: a quality house, not a knockoff' : 'A close dupe'}${off ? `. ${off}% less` : ''}`) : ''}</div></article>`;
 }
 
 function renderPicks() {
@@ -472,9 +473,9 @@ function route() {
   if (f) {
     view = 'page';
     $('page').innerHTML = fragPage(f);
-    document.title = `${full(f)} · Fragrance Unlocked`;
+    document.title = `${full(f)} · Dupe Goblin`;
     loadPrices(f);
-  } else document.title = 'Fragrance Unlocked';
+  } else document.title = 'Dupe Goblin';
   for (const s of document.querySelectorAll('section.view')) s.hidden = s.id !== view;
   for (const a of document.querySelectorAll('.tabs a')) {
     if (a.hash === '#' + view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');

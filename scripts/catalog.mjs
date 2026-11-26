@@ -41,7 +41,7 @@ const SHOPS = {
   'Emirates Oud': 'https://emiratesoud.co.uk',
 };
 const CACHE = process.env.CATALOG_CACHE || join(tmpdir(), 'fragrance-catalog');
-const UA = 'Mozilla/5.0 (compatible; FragranceUnlocked/1.0)';
+const UA = 'Mozilla/5.0 (compatible; DupeGoblin/1.0)';
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const norm = s => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]/g, '');
 const sleep = ms => new Promise(r => setTimeout(r, ms));

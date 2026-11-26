@@ -1,6 +1,6 @@
-# Fragrance Unlocked
+# Dupe Goblin
 
-Smell expensive. Pay honest.
+Steal the smell. Keep the gold.
 
 ## How it works
 

@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from 'no
 import { SHOPS, match, pick } from '../functions/api/prices.js';
 import { slug } from '../shared.js';
 
-const UA = 'Mozilla/5.0 (compatible; FragranceUnlocked/1.0; +https://github.com/Guernica4u/fragranceunlocked)';
+const UA = 'Mozilla/5.0 (compatible; DupeGoblin/1.0; +https://github.com/Guernica4u/fragranceunlocked)';
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
 async function get(url) {
   for (let i = 0; i < 5; i++) {
