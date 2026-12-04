@@ -30,7 +30,7 @@ export const SHOPS = {
   'Twisted Lily': { base: 'https://twistedlily.com', snapshot: true },
   'Maison Alhambra USA': { base: 'https://maisonalhambrausa.com', brands: ['Maison Alhambra'], snapshot: true },
 };
-const UA = 'Mozilla/5.0 (compatible; DupeGoblin/1.0; +https://github.com/Guernica4u/fragranceunlocked)';
+const UA = 'Mozilla/5.0 (compatible; DupeGoblin/1.0; +https://github.com/Guernica4u/DupeGoblin)';
 
 export function ml(title) {
   const m = title.match(/(\d+(?:\.\d+)?)\s*ml/i);
