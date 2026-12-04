@@ -11,7 +11,13 @@
     "Bluemercury": "https://www.bluemercury.com/search?q=",
     "Beauty Bay": "https://www.beautybay.com/search?q=",
     "Lookfantastic": "https://www.lookfantastic.com/search?q=",
-    "Olfactory Factory": "https://olfactoryfactoryllc.com/search?q="
+    "Olfactory Factory": "https://olfactoryfactoryllc.com/search?q=",
+    "Jomashop": "https://www.jomashop.com/search?q=",
+    "FragranceX": "https://www.fragrancex.com/search/search_results?stext=",
+    "Fragrance Market": "https://fragrancemarket.us/search?q=",
+    "The Perfume Box": "https://theperfumebox.com/search?q=",
+    "Aedes": "https://aedes.com/search?q=",
+    "Twisted Lily": "https://twistedlily.com/search?q="
   },
   "fragrances": [
     {

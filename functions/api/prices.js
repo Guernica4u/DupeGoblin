@@ -21,6 +21,14 @@ export const SHOPS = {
   'Escentual': { base: 'https://escentual.com' },
   'Tom Ford Beauty': { base: 'https://www.tomfordbeauty.com', brands: ['Tom Ford'] },
   'Armaf': { base: 'https://armaf.com', brands: ['Armaf'] },
+  // snapshot: true = only in the daily snapshot. The live check stays under Cloudflare's 50-subrequest limit.
+  'Fragrance Market': { base: 'https://fragrancemarket.us', snapshot: true },
+  // noVendor: the vendor field holds the store's own name, so match on a title that starts with the brand instead.
+  'Luxury Perfume': { base: 'https://luxuryperfume.com', snapshot: true, noVendor: true },
+  'The Perfume Box': { base: 'https://theperfumebox.com', snapshot: true },
+  'Aedes': { base: 'https://aedes.com', snapshot: true },
+  'Twisted Lily': { base: 'https://twistedlily.com', snapshot: true },
+  'Maison Alhambra USA': { base: 'https://maisonalhambrausa.com', brands: ['Maison Alhambra'], snapshot: true },
 };
 const UA = 'Mozilla/5.0 (compatible; DupeGoblin/1.0; +https://github.com/Guernica4u/fragranceunlocked)';
 
@@ -55,9 +63,11 @@ export function clean(title, brand = '') {
 // Exact name match first so flankers ("Sauvage Elixir", "Aventus for Her") lose to the original.
 // The store's brand (vendor) must agree when it lists one; partial matches must be whole words ("her" ≠ "hero").
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+// Body sprays, mists and deodorants share the name but are not the perfume, and their 200 ml prices wreck price per ml.
+const NOT_PERFUME = /\b(body (spray|mist|lotion|wash|cream|oil)|deodorant|deo|all[- ]over spray|perfumed (body )?spray|perfume mist|hair (mist|perfume)|shower gel|lotion|candle)\b/i;
 export function match(products, name, brand = '') {
   const want = clean(name, brand);
-  const ours = products.filter(p => !brand || !p.vendor || norm(p.vendor).includes(norm(brand)) || norm(brand).includes(norm(p.vendor)));
+  const ours = products.filter(p => !NOT_PERFUME.test(p.title) && (!brand || !p.vendor || norm(p.vendor).includes(norm(brand)) || norm(brand).includes(norm(p.vendor))));
   return ours.find(p => clean(p.title, brand) === want)
     || ours.find(p => ` ${clean(p.title, brand)} `.includes(` ${want} `) && !isFlanker(clean(p.title, brand), want)) || null;
 }
@@ -98,7 +108,7 @@ export async function onRequestGet({ request, waitUntil }) {
   if (!q || !name) return Response.json({ error: 'q and name are required' }, { status: 400 });
   let failed = false;
   const prices = (await Promise.all(
-    Object.entries(SHOPS).map(([store, cfg]) => shop(store, cfg, q, name, brand).catch(() => { failed = true; return null; }))
+    Object.entries(SHOPS).filter(([, cfg]) => !cfg.snapshot).map(([store, cfg]) => shop(store, cfg, q, name, brand).catch(() => { failed = true; return null; }))
   )).filter(Boolean);
   const res = Response.json({ prices, checked: new Date().toISOString() },
     { headers: { 'cache-control': failed ? 'no-store' : 'public, max-age=21600' } }); // 6 h when complete

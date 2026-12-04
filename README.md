@@ -1,6 +1,6 @@
-# Dupe Goblin
+# DupeGoblin
 
-Steal the smell. Keep the gold.
+Find the dupe. Pay per ml, not the name.
 
 ## How it works
 

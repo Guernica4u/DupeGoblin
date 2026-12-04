@@ -46,7 +46,7 @@ const norm = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
 const data = JSON.parse(readFileSync(new URL('../data.json', import.meta.url), 'utf8'));
 const out = {};
 const per = {};
-for (const [store, { base, brands }] of Object.entries(SHOPS)) {
+for (const [store, { base, brands, noVendor }] of Object.entries(SHOPS)) {
   const { products = [], skipped } = await catalogue(base);
   if (skipped) { console.log(store, 'skipped:', skipped); continue; }
   // Group by vendor once so each fragrance only scans its own brand's products.
@@ -60,6 +60,7 @@ for (const [store, { base, brands }] of Object.entries(SHOPS)) {
     if (brands && !brands.some(b => norm(b) === norm(f.brand))) continue;
     const b = norm(f.brand);
     const pool = brands ? products
+      : noVendor ? products.filter(p => norm(p.title).startsWith(b)).map(p => ({ ...p, vendor: '' }))
       : [...byVendor].filter(([v]) => !v || v.includes(b) || b.includes(v)).flatMap(([, ps]) => ps);
     const hit = match(pool, f.name, brands ? '' : f.brand);
     const best = hit && pick(hit.variants.map(v => ({ ...v, title: /default title/i.test(v.title) ? hit.title : v.title })));

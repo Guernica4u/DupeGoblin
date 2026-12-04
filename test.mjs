@@ -39,6 +39,9 @@ assert.equal(match([{ title: 'Her EDP', vendor: 'Burberry' }], 'Her', 'Burberry'
 assert.equal(match([{ title: "L'Homme EDT", vendor: 'Yves Saint Laurent' }], "L'Homme", 'Prada'), null);
 assert.equal(match([{ title: "L'Homme EDT", vendor: 'Prada' }], "L'Homme", 'Prada').title, "L'Homme EDT");
 assert.equal(match([{ title: "Terre d'Hermes EDT", vendor: 'Hermes' }], "Terre d'Hermès", 'Hermès').title, "Terre d'Hermes EDT");
+assert.equal(match([{ title: 'Yara Moi Perfumed Spray by Lattafa 200ml' }], 'Yara Moi', 'Lattafa'), null); // body spray, not the perfume
+assert.equal(match([{ title: 'Yara Perfume Mist' }, { title: 'Yara EDP' }], 'Yara', 'Lattafa').title, 'Yara EDP');
+assert.equal(match([{ title: "Bade'e Al Oud Sublime All Over Spray" }], "Bade'e Al Oud Sublime", 'Lattafa'), null);
 console.log('ok');
 
 // Accords and note icons
