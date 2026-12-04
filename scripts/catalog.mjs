@@ -15,7 +15,6 @@ const SHOPS = {
   'Perfumania': 'https://www.perfumania.com',
   'FragranceOutlet': 'https://www.fragranceoutlet.com',
   'Dossier': 'https://www.dossier.co',
-  'Alt. Fragrances': 'https://www.altfragrances.com',
   'Lattafa USA': 'https://lattafa-usa.com',
   // Brand-owned shops: their own descriptions are the best notes source.
   'Armaf': 'https://armaf.com',

@@ -7,7 +7,6 @@ export const SHOPS = {
   'Beauty House': { base: 'https://www.beautyhouse.com' },
   'Perfumania': { base: 'https://www.perfumania.com' },
   'FragranceOutlet': { base: 'https://www.fragranceoutlet.com' },
-  'Alt. Fragrances': { base: 'https://altfragrances.com', brands: ['Alt. Fragrances'] },
   'Dossier': { base: 'https://www.dossier.co', brands: ['Dossier'] },
   'Lattafa USA': { base: 'https://lattafa-usa.com', brands: ['Lattafa', 'Maison Alhambra'] },
   'Almanaar': { base: 'https://almanaar.co.uk' },

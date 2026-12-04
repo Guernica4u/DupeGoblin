@@ -75,11 +75,11 @@
       <h1>Find your fragrance dupe</h1>
       <p>Start with a cologne you love. Compare its alternatives, scent notes and bottle prices.</p>
       <label for="dq" hidden>Search any fragrance</label>
-      <input id="dq" type="search" placeholder="Try Sauvage, Aventus or Imagination" autocomplete="off">
+      <input id="dq" type="search" placeholder="Try Sauvage, Aventus or Bleu de Chanel" autocomplete="off">
       <div class="chips shortcuts" aria-label="Popular comparisons">
         <a class="chip" href="#f/dior-sauvage">Dior Sauvage</a>
         <a class="chip" href="#f/creed-aventus">Creed Aventus</a>
-        <a class="chip" href="#f/louis-vuitton-imagination">LV Imagination</a>
+        <a class="chip" href="#f/chanel-bleu-de-chanel">Bleu de Chanel</a>
       </div>
       <div class="count" id="dcount" aria-live="polite">Loading comparisons…</div>
     </div>
@@ -248,7 +248,7 @@ function verdict(f) {
   return parts.join(' ');
 }
 // Houses known for dupes; their unlinked scents aren't called "Original".
-const CLONE_HOUSES = new Set(['Lattafa', 'Armaf', 'Khadlaj', 'Rasasi', 'Al Haramain', 'Maison Alhambra', 'Afnan', 'French Avenue', 'Rayhaan', 'Zara', 'Dossier', 'Alt. Fragrances', 'Ard Al Zaafaran', 'Mykonos']);
+const CLONE_HOUSES = new Set(['Lattafa', 'Armaf', 'Khadlaj', 'Rasasi', 'Al Haramain', 'Maison Alhambra', 'Afnan', 'French Avenue', 'Rayhaan', 'Zara', 'Dossier', 'Ard Al Zaafaran', 'Mykonos']);
 // Budget Middle Eastern houses with their own originals: not clones, but not designer or niche either.
 const BUDGET_HOUSES = new Set(['Ajmal', 'Swiss Arabian']);
 // Dupe houses we vouch for: well made, not knockoffs. Match me suggests these first.
