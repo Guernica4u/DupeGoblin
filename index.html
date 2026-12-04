@@ -8,16 +8,18 @@
 <script>try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" href="data.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
 <nav>
   <div class="bar">
-    <a class="logo" href="#explore">Fragrance <b>Unlocked</b></a>
+    <a class="logo" href="#dupes">Fragrance <b>Unlocked</b></a>
     <div class="tabs">
+      <a href="#dupes">Dupe finder</a>
       <a href="#explore">Explore</a>
-      <a href="#dupes">Dupes</a>
       <a href="#match">Match me</a>
     </div>
     <div class="settings">
@@ -68,13 +70,18 @@
     <div class="end" id="end" hidden><p class="none" id="endText"></p><button class="btn" id="again">Shuffle again</button></div>
   </section>
 
-  <section id="dupes" class="view narrow" hidden>
+  <section id="dupes" class="view narrow">
     <div class="head">
-      <h2>Dupes</h2>
-      <p>Type any fragrance. See what it dupes, or what dupes it.</p>
+      <h1>Find your fragrance dupe</h1>
+      <p>Start with a cologne you love. Compare its alternatives, scent notes and bottle prices.</p>
       <label for="dq" hidden>Search any fragrance</label>
-      <input id="dq" type="search" placeholder="9PM, Aventus, Cloud…" autocomplete="off">
-      <div class="count" id="dcount" aria-live="polite"></div>
+      <input id="dq" type="search" placeholder="Try Sauvage, Aventus or Imagination" autocomplete="off">
+      <div class="chips shortcuts" aria-label="Popular comparisons">
+        <a class="chip" href="#f/dior-sauvage">Dior Sauvage</a>
+        <a class="chip" href="#f/creed-aventus">Creed Aventus</a>
+        <a class="chip" href="#f/louis-vuitton-imagination">LV Imagination</a>
+      </div>
+      <div class="count" id="dcount" aria-live="polite">Loading comparisons…</div>
     </div>
     <div id="dout"></div>
     <div id="dsentinel"></div>
@@ -99,20 +106,21 @@ const $ = id => document.getElementById(id);
 const ext = 'target="_blank" rel="noopener"';
 const plural = (n, w, ws = w + 's') => `${n} ${n === 1 ? w : ws}`;
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
-let data, ratings = null, gender = store.get('gender') || 'both';
+let exploreGender, data, ratings = null, gender = store.get('gender') || 'both';
 
 const GENDER = { men: 'For men', women: 'For women', unisex: 'Unisex' };
 
-const notesOf = f => [...f.notes.top, ...f.notes.heart, ...f.notes.base];
+const notesOf = f => [...f.notes.top, ...f.notes.heart, ...f.notes.base, ...(f.notes.key || [])];
 const pool = () => data.fragrances.filter(f => gender === 'both' || f.gender === gender || f.gender === 'unisex');
 const accCache = new Map();
 const acc = f => accCache.get(f) || accCache.set(f, accordsOf(notesOf(f))).get(f);
 const dots = f => `<div class="dots">${acc(f).slice(0, 3).map(a => `<span style="--c:${a.color}">${a.name}</span>`).join('')}</div>`;
 const full = f => f.name.startsWith(f.brand) ? f.name : `${f.brand} ${f.name}`; // "Dior Homme", not "Dior Dior Homme"
 const href = f => `#f/${slug(f)}`;
-const find = name => data.fragrances.find(f => slug(f) === norm(name));
-// Dupes of a fragrance: entries that say they dupe it, plus names it lists.
-const dupesOf = f => data.fragrances.filter(d => d.dupeOf && norm(d.dupeOf) === slug(f));
+const bySlug = new Map();
+const alternatives = new Map();
+const find = name => bySlug.get(norm(name));
+const dupesOf = f => alternatives.get(slug(f)) || [];
 const originalOf = f => f.dupeOf ? find(f.dupeOf) : null;
 
 const SHAPES = [
@@ -169,7 +177,7 @@ const has = (q, fields) => fields.join(' ').toLowerCase().includes(q);
 // Live "from" price on each tile, once its page is on screen (needs /api/prices; blank without it).
 function tilePrices(list) {
   for (const f of list) Promise.resolve(stored(f)).then(ps => {
-    const el = document.querySelector(`.tprice[data-p="${slug(f)}"]`);
+    const el = document.querySelector(`section:not([hidden]) .tprice[data-p="${slug(f)}"]`);
     if (el && ps.length) el.textContent = `From $${low(f).toFixed(2)}`;
   });
 }
@@ -254,10 +262,10 @@ const dupePager = pager('dupes', 'dout', 'dsentinel', box, p => {
   $('dend').textContent = `That's all ${plural(p.list.length, 'fragrance', 'fragrances')}.`;
 });
 function renderDupes() {
-  const q = $('dq').value.trim().toLowerCase();
-  const hits = q ? pool().filter(f => has(q, [f.brand, f.name, full(f)]))
-    : [...pool()].sort((a, b) => dupesOf(b).length - dupesOf(a).length || !!b.dupeOf - !!a.dupeOf); // originals with dupes, then dupes, then the rest
-  $('dcount').textContent = q ? plural(hits.length, 'match', 'matches') : plural(hits.length, 'fragrance', 'fragrances');
+  const q = norm($('dq').value.trim());
+  const hits = q ? pool().filter(f => norm(full(f)).includes(q))
+    : pool().filter(f => dupesOf(f).length).sort((a, b) => dupesOf(b).length - dupesOf(a).length);
+  $('dcount').textContent = q ? plural(hits.length, 'match', 'matches') : plural(hits.length, 'original with alternatives', 'originals with alternatives');
   dupePager.reset(hits);
   if (!hits.length) $('dout').innerHTML = `<p class="none" style="text-align:center;margin-top:32px">Not in our list yet. <a href="https://www.fragrantica.com/search/?query=${enc(q)}" ${ext}>Try Fragrantica ↗</a></p>`;
 }
@@ -313,7 +321,7 @@ function fits(f) {
 // The houses people ask for by name come first, then the others we vouch for.
 const dupeRank = f => ['French Avenue', 'Rayhaan'].includes(f.brand) ? 2 : QUALITY_HOUSES.has(f.brand) ? 1 : 0;
 // The dupe to suggest for a classic: in budget first, then quality houses, then cheapest.
-const bestDupe = c => dupesOf(c).sort((a, b) => fits(b) - fits(a) || dupeRank(b) - dupeRank(a) || low(a) - low(b) || 0)[0];
+const bestDupe = c => [...dupesOf(c)].sort((a, b) => fits(b) - fits(a) || dupeRank(b) - dupeRank(a) || low(a) - low(b) || 0)[0];
 
 // "That's a green fragrance": names the smell, shows the classic, and offers the dupe when the classic costs too much.
 function familyCard([, , , family, meaning, classic]) {
@@ -388,14 +396,16 @@ function fragPage(f) {
         <div class="meta">${GENDER[f.gender] || ''}</div>
         ${o ? `<a class="dupeof" href="${href(o)}">Dupe of ${esc(full(o))} →</a>` : f.dupeOf ? `<span class="dupeof">Dupe of ${esc(f.dupeOf)}</span>` : ''}
         <div class="from" id="from" aria-live="polite"></div>
+        ${mine.length ? `<a class="dupeof link" type="button" data-compare>Compare ${plural(mine.length, 'dupe')} ↓</button>` : ''}
+        ${f.shopUrl ? `<p><a class="btn" href="${esc(f.affiliateUrl || f.shopUrl)}" target="_blank" rel="noopener${f.affiliateUrl ? ' sponsored' : ''}">Shop ${esc(f.name)} at ${esc(f.brand)} ↗</a></p>${f.affiliateUrl ? '<p class="fine">We may earn a commission if you buy through this link.</p>' : ''}` : ''}
         <h4>Main accords</h4>${accordBars(f)}
         <h4>Where to buy</h4><ul class="rows" id="prices"><li><small>Checking prices…</small></li></ul>
         <div id="stars">${starsHtml(f)}</div>
       </div>
     </div>
-    <h4>Notes</h4><div class="pyr">${tier('Top', f.notes.top)}${tier('Heart', f.notes.heart)}${tier('Base', f.notes.base)}</div>
+    <h4>Notes</h4><div class="pyr">${tier('Key notes', f.notes.key || [])}${tier('Top', f.notes.top)}${tier('Heart', f.notes.heart)}${tier('Base', f.notes.base)}</div>
     <p class="fine">Notes compiled by hand from brand and store listings${f.source ? ` (<a href="${esc(f.source)}" ${ext}>source ↗</a>)` : ''}. Accords worked out from these notes. Spot a mistake? Check Fragrantica.</p>
-    ${mine.length ? `<h4>Dupes</h4><div class="grid">${mine.map((d, i) => tile(d, i)).join('')}</div>` : ''}
+    ${mine.length ? `<h4 id="comparisons" tabindex="-1">Compare dupes</h4><div class="grid">${mine.map((d, i) => tile(d, i, `<div class="tprice" data-p="${slug(d)}"></div>`)).join('')}</div>` : ''}
     ${similar.length ? `<h4>Smells like…</h4><div class="grid">${similar.map((g, i) => tile(g, i)).join('')}</div>` : ''}
     ${outside.length ? `<h4>Also try</h4><div class="chips">${outside.map(s => `<a class="chip" href="https://www.fragrantica.com/search/?query=${enc(s)}" ${ext}>${esc(s)} ↗</a>`).join('')}</div>` : ''}
     <a class="more" href="https://www.fragrantica.com/search/?query=${enc(full(f))}" ${ext}>Fragrantica page ↗</a>`;
@@ -403,7 +413,10 @@ function fragPage(f) {
 
 const perMl = p => p.price / p.size;
 // Daily snapshot (scripts/prices.mjs) for tiles, sorting and budgets; the fragrance page adds a live check on top.
-let snap = {};
+let snap = {}, snapshotRequest;
+function loadSnapshot() {
+  return snapshotRequest ||= fetch('prices.json').then(r => r.ok ? r.json() : {}).then(j => { snap = j.prices || {}; }).catch(() => {});
+}
 const stored = f => snap[slug(f)] || [];
 // Lowest price for a full-size bottle (75-130 ml) so a 30 ml or a decant doesn't pose as the deal; any size if that's all there is.
 const low = f => {
@@ -424,22 +437,29 @@ async function loadPrices(f) {
   const o = originalOf(f);
   // Live prices win per store; the snapshot fills in stores the live check missed (throttled, timed out).
   const both = async g => { const l = await fetchPrices(g); return [...l, ...stored(g).filter(s => !l.some(x => x.store === s.store))]; };
+  const paint = (live, orig) => {
+    const el = $('prices');
+    if (!el || location.hash !== href(f)) return; // left the page
+    const best = live.length > 1 ? cheapest(live) : null;
+    const top = cheapest(live), otop = cheapest(orig);
+    // Headline: best price per ml, and for a dupe how far under the original it lands.
+    $('from').innerHTML = top ? `<b>$${top.price.toFixed(2)}</b><span>${top.size} ml at ${esc(top.store)} · $${perMl(top).toFixed(2)}/ml</span>
+      ${otop && perMl(top) < perMl(otop) ? `<em>${Math.round(100 * (1 - perMl(top) / perMl(otop)))}% less per ml than ${esc(o.name)}</em>` : ''}` : '';
+    const rows = [...live].sort((a, b) => perMl(a) - perMl(b)).map(p => `<li>
+        <a href="${esc(p.url)}" ${ext}>${esc(p.store)}</a>${trust(p.store)}${p === best ? '<span class="best">Best value</span>' : ''}
+        <small>${p.size} ml · $${perMl(p).toFixed(2)}/ml</small><span class="r">$${p.price.toFixed(2)}</span></li>`);
+    const priced = new Set(live.map(p => p.store));
+    for (const [s, url] of Object.entries(data.stores)) {
+      if (!priced.has(s)) rows.push(`<li><a href="${url}${enc(q)}" ${ext}>${esc(s)}</a>${trust(s)}<span class="r"><small>See price ↗</small></span></li>`);
+    }
+    el.innerHTML = rows.join('');
+  };
+  paint(stored(f), o ? stored(o) : []);
+  await loadSnapshot();
+  if (location.hash === href(f)) tilePrices(dupesOf(f));
+  paint(stored(f), o ? stored(o) : []);
   const [live, orig] = await Promise.all([both(f), o ? both(o) : []]);
-  const el = $('prices');
-  if (!el || !location.hash.endsWith(slug(f))) return; // left the page
-  const best = live.length > 1 ? cheapest(live) : null;
-  const top = cheapest(live), otop = cheapest(orig);
-  // Headline: best price per ml, and for a dupe how far under the original it lands.
-  $('from').innerHTML = top ? `<b>$${top.price.toFixed(2)}</b><span>${top.size} ml at ${esc(top.store)} · $${perMl(top).toFixed(2)}/ml</span>
-    ${otop && perMl(top) < perMl(otop) ? `<em>${Math.round(100 * (1 - perMl(top) / perMl(otop)))}% less per ml than ${esc(o.name)}</em>` : ''}` : '';
-  const rows = live.sort((a, b) => perMl(a) - perMl(b)).map(p => `<li>
-      <a href="${esc(p.url)}" ${ext}>${esc(p.store)}</a>${trust(p.store)}${p === best ? '<span class="best">Best value</span>' : ''}
-      <small>${p.size} ml · $${perMl(p).toFixed(2)}/ml</small><span class="r">$${p.price.toFixed(2)}</span></li>`);
-  const priced = new Set(live.map(p => p.store));
-  for (const [s, url] of Object.entries(data.stores)) {
-    if (!priced.has(s)) rows.push(`<li><a href="${url}${enc(q)}" ${ext}>${esc(s)}</a>${trust(s)}<span class="r"><small>See price ↗</small></span></li>`);
-  }
-  el.innerHTML = rows.join('');
+  paint(live, orig);
 }
 // Stores we've bought from and trust.
 const TRUSTED = new Set(['Arvella', 'Beauty House']);
@@ -452,7 +472,7 @@ async function vote(slugId, stars) {
     const t = await r.json();
     ratings[slugId] = { sum: t.sum, count: t.count };
     store.set('vote:' + slugId, stars);
-    $('stars').innerHTML = starsHtml(data.fragrances.find(f => slug(f) === slugId));
+    $('stars').innerHTML = starsHtml(bySlug.get(slugId));
     renderTop();
   } catch {}
 }
@@ -462,13 +482,12 @@ function setGender(g) {
   gender = g;
   store.set('gender', g);
   for (const b of document.querySelectorAll('.seg button[data-g]')) b.setAttribute('aria-pressed', b.dataset.g === g);
-  renderExplore(); renderDupes();
-  if (quiz.step === 3) renderPicks();
+  if (data) route();
 }
 function route() {
   const [tab, id] = location.hash.slice(1).split('/');
-  let view = ['explore', 'dupes', 'match'].includes(tab) ? tab : 'explore';
-  const f = tab === 'f' && data.fragrances.find(x => slug(x) === id);
+  let view = ['explore', 'dupes', 'match'].includes(tab) ? tab : 'dupes';
+  const f = tab === 'f' && bySlug.get(id);
   if (f) {
     view = 'page';
     $('page').innerHTML = fragPage(f);
@@ -479,12 +498,34 @@ function route() {
   for (const a of document.querySelectorAll('.tabs a')) {
     if (a.hash === '#' + view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
+  if (view === 'dupes') renderDupes();
+  if (view === 'explore') {
+    if (exploreGender !== gender) {
+      exploreGender = gender;
+      renderExplore();
+    }
+    loadSnapshot().then(() => {
+      if ($('explore').hidden) return;
+      if ($('sort').value === 'price') resetFeed();
+      else tilePrices(feedPager.list.slice(0, feedPager.shown));
+    });
+  }
+  if (view === 'match') {
+    renderQuiz();
+    loadSnapshot().then(() => { if (!$('match').hidden && quiz.step === 3) renderPicks(); });
+  }
   scrollTo(0, 0);
   requestAnimationFrame(fill); // a list that was hidden may need its first pages now
 }
 
 document.addEventListener('click', e => {
   const t = e.target;
+  if (t.closest('[data-compare]')) {
+    e.preventDefault();
+    $('comparisons').focus();
+    $('comparisons').scrollIntoView();
+    return;
+  }
   const k = t.closest('[data-kind]');
   if (k) {
     filt.kind = k.dataset.kind;
@@ -506,7 +547,7 @@ document.addEventListener('click', e => {
   if (t.closest('[data-qback]')) { quiz.step--; return renderQuiz(); }
   if (t.closest('[data-qdone]')) { quiz.step = 3; return renderQuiz(); }
   if (t.closest('[data-qreset]')) { quiz = fresh(); return renderQuiz(); }
-  if (t.closest('[data-back]')) return history.length > 1 ? history.back() : (location.hash = 'explore');
+  if (t.closest('[data-back]')) return history.length > 1 ? history.back() : (location.hash = 'dupes');
   const q = t.closest('[data-q]')?.dataset.q;
   if (q) { $('q').value = q; location.hash = 'explore'; resetFeed(); setTimeout(() => $('feedTitle').scrollIntoView({ behavior: 'smooth' }), 50); }
 });
@@ -521,6 +562,7 @@ $('theme').onclick = () => {
 $('shuffle').onclick = $('again').onclick = () => resetFeed();
 $('sort').onchange = resetFeed;
 $('filterBtn').onclick = () => {
+  if ($('fbrand').options.length === 1) fillFilters();
   const open = $('filters').hidden;
   $('filters').hidden = !open;
   $('filterBtn').setAttribute('aria-expanded', open);
@@ -534,22 +576,40 @@ $('fclear').onclick = () => {
   resetFeed();
 };
 
-[data, snap, ratings] = await Promise.all([
-  fetch('data.json').then(r => r.json()),
-  fetch('prices.json').then(r => r.ok ? r.json() : {}).then(j => j.prices || {}).catch(() => ({})),
-  fetch('/api/ratings').then(r => r.ok && r.headers.get('content-type')?.includes('json') ? r.json() : null).catch(() => null), // null: ratings off
-]);
+try {
+  const response = await fetch('data.json');
+  if (!response.ok) throw Error('Catalog unavailable');
+  data = await response.json();
+} catch (error) {
+  $('dcount').innerHTML = 'The catalog could not load. <a href="">Try again</a>';
+  throw error;
+}
+for (const f of data.fragrances) {
+  if (!bySlug.has(slug(f))) bySlug.set(slug(f), f);
+  if (!f.dupeOf) continue;
+  const key = norm(f.dupeOf);
+  if (!alternatives.has(key)) alternatives.set(key, []);
+  alternatives.get(key).push(f);
+}
 const notes = [...new Set(data.fragrances.flatMap(notesOf))].slice(0, 36);
 $('marquee').innerHTML = chipQ([...notes, ...notes]);
-renderQuiz();
-fillFilters();
+
 $('q').addEventListener('input', resetFeed);
 $('dq').addEventListener('input', renderDupes);
 addEventListener('scroll', fill, { passive: true });
 addEventListener('resize', fill);
 setGender(['both', 'men', 'women'].includes(gender) ? gender : 'both');
 addEventListener('hashchange', route);
-route();
+fetch('/api/ratings').then(r => r.ok && r.headers.get('content-type')?.includes('json') ? r.json() : null).then(result => {
+  ratings = result;
+  if (!ratings) return;
+  if (!$('explore').hidden) {
+    renderTop();
+    if ($('sort').value === 'rated') resetFeed();
+  }
+  const f = location.hash.startsWith('#f/') && bySlug.get(location.hash.slice(3));
+  if (f && $('stars')) $('stars').innerHTML = starsHtml(f);
+}).catch(() => {});
 </script>
 </body>
 </html>
